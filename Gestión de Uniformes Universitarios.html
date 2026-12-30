@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Control de Uniformes Universitarios</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- jsPDF & jsPDF-AutoTable for PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              850: '#172033',
+              950: '#0b1120',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    /* Custom scrollbar for desktop */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Safe area bottom padding for mobile devices */
+    .pb-safe {
+      padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    }
+    .bottom-nav-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    /* Hide number input spinners */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    /* Modal animation */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* Print styling */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: white !important;
+        color: black !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900">
+
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center shrink-0 shadow-sm">
+          <!-- Shirt / Uniform Icon -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.47a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.47a2 2 0 00-1.34-2.23z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate leading-tight">Control de Uniformes</h1>
+          <p class="text-[11px] text-slate-400 truncate">Gestión de pagos y abonos · Guardado local</p>
+        </div>
+      </div>
+
+      <!-- DESKTOP NAV -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl">
+        <button data-tab="dashboard" class="nav-btn-desktop px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          Resumen
+        </button>
+        <button data-tab="people" class="nav-btn-desktop px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Personas y Pagos
+        </button>
+        <button data-tab="config" class="nav-btn-desktop px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Carreras y Config
+        </button>
+        <button data-tab="reports" class="nav-btn-desktop px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Reportes PDF
+        </button>
+      </nav>
+
+      <!-- QUICK ADD PERSON BUTTON -->
+      <button onclick="openPersonModal()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow-sm transition-all flex items-center gap-1.5 shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span class="hidden sm:inline">Agregar persona</span>
+        <span class="sm:hidden">Persona</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 pb-safe md:pb-12">
+
+    <!-- ==================== TAB 1: DASHBOARD / ESTADÍSTICAS ==================== -->
+    <section id="tab-dashboard" class="tab-content space-y-5"></section>
+
+    <!-- ==================== TAB 2: PERSONAS Y PAGOS ==================== -->
+    <section id="tab-people" class="tab-content hidden space-y-4"></section>
+
+    <!-- ==================== TAB 3: CARRERAS Y CONFIGURACIÓN ==================== -->
+    <section id="tab-config" class="tab-content hidden space-y-5"></section>
+
+    <!-- ==================== TAB 4: REPORTES PDF ==================== -->
+    <section id="tab-reports" class="tab-content hidden space-y-5"></section>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] bottom-nav-safe no-print">
+    <div class="grid grid-cols-4 h-16">
+      <button data-tab="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        <span>Resumen</span>
+      </button>
+      <button data-tab="people" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Personas</span>
+      </button>
+      <button data-tab="config" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Config</span>
+      </button>
+      <button data-tab="reports" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span>PDF</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL CONTAINER (Reusable) -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-[2px] animate-fade-in no-print">
+    <div id="modal-box" class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden animate-slide-up">
+      <!-- Dynamic Modal Content -->
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] hidden pointer-events-none no-print">
+    <div id="toast-content" class="bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2"></div>
+  </div>
+
+  <!-- HIDDEN FILE INPUT FOR JSON IMPORT -->
+  <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
+
+  <script>
+    // =========================================================================
+    // STATE & LOCALSTORAGE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY = 'uniformes_uni_app_v1';
+
+    const DEFAULT_STATE = {
+      settings: {
+        cuota1: 0,
+        cuota2: 0,
+        extra: 0
+      },
+      careers: [], // { id, name, color, useCustomDefaults, cuota1, cuota2, extra }
+      people: []   // { id, name, careerId, qty, notes, installments: { c1: { customAmount, payments: [] }, c2: {...}, extra: {...} } }
+    };
+
+    const CAREER_COLORS = [
+      { id: 'indigo', label: 'Índigo', bg: 'bg-indigo-100', text: 'text-indigo-700', border: 'border-indigo-200', dot: 'bg-indigo-500', hex: '#4f46e5' },
+      { id: 'emerald', label: 'Esmeralda', bg: 'bg-emerald-100', text: 'text-emerald-700', border: 'border-emerald-200', dot: 'bg-emerald-500', hex: '#10b981' },
+      { id: 'sky', label: 'Cielo', bg: 'bg-sky-100', text: 'text-sky-700', border: 'border-sky-200', dot: 'bg-sky-500', hex: '#0284c7' },
+      { id: 'amber', label: 'Ámbar', bg: 'bg-amber-100', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500', hex: '#d97706' },
+      { id: 'rose', label: 'Rosa', bg: 'bg-rose-100', text: 'text-rose-700', border: 'border-rose-200', dot: 'bg-rose-500', hex: '#e11d48' },
+      { id: 'violet', label: 'Violeta', bg: 'bg-violet-100', text: 'text-violet-700', border: 'border-violet-200', dot: 'bg-violet-500', hex: '#7c3aed' },
+      { id: 'teal', label: 'Turquesa', bg: 'bg-teal-100', text: 'text-teal-700', border: 'border-teal-200', dot: 'bg-teal-500', hex: '#0d9488' },
+      { id: 'slate', label: 'Pizarra', bg: 'bg-slate-200', text: 'text-slate-700', border: 'border-slate-300', dot: 'bg-slate-600', hex: '#475569' }
+    ];
+
+    let state = loadState();
+    let activeTab = 'dashboard';
+    let peopleFilterCareer = 'all';
+    let peopleFilterStatus = 'all';
+    let peopleSearchQuery = '';
+    let expandedPersonId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          settings: {
+            cuota1: Number(parsed.settings?.cuota1) || 0,
+            cuota2: Number(parsed.settings?.cuota2) || 0,
+            extra: Number(parsed.settings?.extra) || 0
+          },
+          careers: Array.isArray(parsed.careers) ? parsed.careers : [],
+          people: Array.isArray(parsed.people) ? parsed.people : []
+        };
+      } catch (e) {
+        console.error('Error cargando datos:', e);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Error guardando datos:', e);
+        showToast('No se pudo guardar en el dispositivo', 'error');
+      }
+    }
+
+    // =========================================================================
+    // HELPERS & CALCULATIONS
+    // =========================================================================
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function money(val) {
+      const n = Number(val) || 0;
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getColorObj(colorId) {
+      return CAREER_COLORS.find(c => c.id === colorId) || CAREER_COLORS[0];
+    }
+
+    function getCareerById(id) {
+      return state.careers.find(c => c.id === id) || null;
+    }
+
+    // Default unit price for a quota given a person's career
+    function getDefaultQuotaAmount(careerId, key) {
+      const career = getCareerById(careerId);
+      if (career && career.useCustomDefaults) {
+        if (key === 'c1') return Number(career.cuota1) || 0;
+        if (key === 'c2') return Number(career.cuota2) || 0;
+        if (key === 'extra') return Number(career.extra) || 0;
+      }
+      if (key === 'c1') return Number(state.settings.cuota1) || 0;
+      if (key === 'c2') return Number(state.settings.cuota2) || 0;
+      if (key === 'extra') return Number(state.settings.extra) || 0;
+      return 0;
+    }
+
+    function getInstallmentStats(person, key) {
+      const inst = person.installments?.[key] || { customAmount: null, payments: [] };
+      const qty = Math.max(1, Number(person.qty) || 1);
+      const isCustom = inst.customAmount !== null && inst.customAmount !== undefined && inst.customAmount !== '';
+      const expected = isCustom ? (Number(inst.customAmount) || 0) : (getDefaultQuotaAmount(person.careerId, key) * qty);
+      const payments = Array.isArray(inst.payments) ? inst.payments : [];
+      const paid = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const pending = Math.max(0, +(expected - paid).toFixed(2));
+      const overpaid = Math.max(0, +(paid - expected).toFixed(2));
+
+      let status = 'pending';
+      if (expected <= 0 && paid <= 0) {
+        status = 'na';
+      } else if (paid >= expected - 0.005) {
+        status = 'paid';
+      } else if (paid > 0) {
+        status = 'partial';
+      } else {
+        status = 'pending';
+      }
+
+      return { expected, paid, pending, overpaid, status, isCustom, payments };
+    }
+
+    function getPersonStats(person) {
+      const c1 = getInstallmentStats(person, 'c1');
+      const c2 = getInstallmentStats(person, 'c2');
+      const extra = getInstallmentStats(person, 'extra');
+
+      const totalExpected = +(c1.expected + c2.expected + extra.expected).toFixed(2);
+      const totalPaid = +(c1.paid + c2.paid + extra.paid).toFixed(2);
+      const totalPending = Math.max(0, +(totalExpected - totalPaid).toFixed(2));
+      const progress = totalExpected > 0 ? Math.min(100, Math.round((totalPaid / totalExpected) * 100)) : (totalPaid > 0 ? 100 : 0);
+
+      let overallStatus = 'pending';
+      if (totalExpected <= 0 && totalPaid <= 0) {
+        overallStatus = 'pending';
+      } else if (totalPaid >= totalExpected - 0.005) {
+        overallStatus = 'paid';
+      } else if (totalPaid > 0) {
+        overallStatus = 'partial';
+      } else {
+        overallStatus = 'pending';
+      }
+
+      return { c1, c2, extra, totalExpected, totalPaid, totalPending, progress, overallStatus };
+    }
+
+    function getGlobalStats() {
+      let totalExpected = 0;
+      let totalPaid = 0;
+      let totalShirts = 0;
+      let paidCount = 0;
+      let partialCount = 0;
+      let pendingCount = 0;
+
+      const byQuota = {
+        c1: { expected: 0, paid: 0, pending: 0 },
+        c2: { expected: 0, paid: 0, pending: 0 },
+        extra: { expected: 0, paid: 0, pending: 0 }
+      };
+
+      const careerMap = new Map();
+      state.careers.forEach(c => {
+        careerMap.set(c.id, {
+          career: c,
+          peopleCount: 0,
+          shirtsCount: 0,
+          expected: 0,
+          paid: 0,
+          pending: 0,
+          paidCount: 0
+        });
+      });
+
+      let unassignedBucket = {
+        career: { id: '_none', name: 'Sin carrera asignada', color: 'slate' },
+        peopleCount: 0,
+        shirtsCount: 0,
+        expected: 0,
+        paid: 0,
+        pending: 0,
+        paidCount: 0
+      };
+
+      state.people.forEach(person => {
+        const ps = getPersonStats(person);
+        const qty = Math.max(1, Number(person.qty) || 1);
+        totalExpected += ps.totalExpected;
+        totalPaid += ps.totalPaid;
+        totalShirts += qty;
+
+        if (ps.overallStatus === 'paid') paidCount++;
+        else if (ps.overallStatus === 'partial') partialCount++;
+        else pendingCount++;
+
+        ['c1', 'c2', 'extra'].forEach(k => {
+          byQuota[k].expected += ps[k].expected;
+          byQuota[k].paid += ps[k].paid;
+          byQuota[k].pending += ps[k].pending;
+        });
+
+        const bucket = careerMap.get(person.careerId) || unassignedBucket;
+        bucket.peopleCount++;
+        bucket.shirtsCount += qty;
+        bucket.expected += ps.totalExpected;
+        bucket.paid += ps.totalPaid;
+        bucket.pending += ps.totalPending;
+        if (ps.overallStatus === 'paid') bucket.paidCount++;
+      });
+
+      const totalPending = Math.max(0, +(totalExpected - totalPaid).toFixed(2));
+      const progress = totalExpected > 0 ? Math.min(100, Math.round((totalPaid / totalExpected) * 100)) : 0;
+
+      const byCareer = Array.from(careerMap.values());
+      if (unassignedBucket.peopleCount > 0) {
+        byCareer.push(unassignedBucket);
+      }
+
+      return {
+        totalExpected: +totalExpected.toFixed(2),
+        totalPaid: +totalPaid.toFixed(2),
+        totalPending,
+        progress,
+        totalPeople: state.people.length,
+        totalShirts,
+        paidCount,
+        partialCount,
+        pendingCount,
+        byQuota,
+        byCareer
+      };
+    }
+
+    function formatDateShort(dateStr) {
+      if (!dateStr) return 'Sin fecha';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function statusBadgeHTML(status, labelOverride) {
+      if (status === 'paid') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${labelOverride || 'Pagado'}
+        </span>`;
+      }
+      if (status === 'partial') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${labelOverride || 'Parcial'}
+        </span>`;
+      }
+      if (status === 'na') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
+          No aplica
+        </span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>${labelOverride || 'Pendiente'}
+      </span>`;
+    }
+
+    // =========================================================================
+    // TOAST & MODAL HELPERS (NO alert() / confirm())
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      const content = document.getElementById('toast-content');
+      const colors = {
+        success: 'bg-slate-900 text-white border border-slate-700',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-indigo-600 text-white'
+      };
+      content.className = `text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 ${colors[type] || colors.success}`;
+      const icon = type === 'error'
+        ? `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+        : `<svg class="w-4 h-4 shrink-0 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+      content.innerHTML = `${icon}<span>${escapeHtml(msg)}</span>`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      const box = document.getElementById('modal-box');
+      box.innerHTML = html;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('modal-root').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-root') closeModal();
+    });
+
+    function openConfirmModal(title, message, onConfirm, confirmLabel = 'Eliminar', isDanger = true) {
+      openModal(`
+        <div class="p-5 sm:p-6">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-full ${isDanger ? 'bg-rose-100 text-rose-600' : 'bg-indigo-100 text-indigo-600'} flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div class="flex-1">
+              <h3 class="text-base font-bold text-slate-900">${escapeHtml(title)}</h3>
+              <p class="text-sm text-slate-600 mt-1">${escapeHtml(message)}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2.5 mt-6">
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">Cancelar</button>
+            <button id="confirm-action-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white ${isDanger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'} transition-colors">${escapeHtml(confirmLabel)}</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('confirm-action-btn').onclick = () => {
+        closeModal();
+        onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // NAVIGATION
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tab}`);
+      if (target) target.classList.remove('hidden');
+
+      // Update Desktop nav
+      document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = isActive
+          ? 'nav-btn-desktop px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm'
+          : 'nav-btn-desktop px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700/60';
+      });
+
+      // Update Mobile nav
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = isActive
+          ? 'nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors text-indigo-600'
+          : 'nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors text-slate-500';
+      });
+
+      renderActiveTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function renderActiveTab() {
+      if (activeTab === 'dashboard') renderDashboard();
+      else if (activeTab === 'people') renderPeople();
+      else if (activeTab === 'config') renderConfig();
+      else if (activeTab === 'reports') renderReports();
+    }
+
+    // =========================================================================
+    // TAB 1: DASHBOARD / ESTADÍSTICAS
+    // =========================================================================
+    function renderDashboard() {
+      const container = document.getElementById('tab-dashboard');
+      const s = getGlobalStats();
+
+      const setupBanner = (state.careers.length === 0 || (state.settings.cuota1 === 0 && state.settings.cuota2 === 0 && state.settings.extra === 0))
+        ? `
+        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-indigo-950">Configuración inicial recomendada</h3>
+              <p class="text-xs text-indigo-700 mt-0.5">Crea las carreras y define los montos predefinidos de 1ra cuota, 2da cuota y extra para comenzar a registrar pagos.</p>
+            </div>
+          </div>
+          <button onclick="switchTab('config')" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-colors">
+            Ir a Carreras y Config
+          </button>
+        </div>`
+        : '';
+
+      const careerCardsHTML = s.byCareer.length === 0
+        ? `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-sm text-slate-500">
+            Aún no hay carreras registradas. Ve a <strong>Carreras y Config</strong> para agregar la primera.
+          </div>`
+        : s.byCareer.map(item => {
+            const col = getColorObj(item.career.color);
+            const pct = item.expected > 0 ? Math.min(100, Math.round((item.paid / item.expected) * 100)) : 0;
+            return `
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:border-slate-300 transition-colors">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-3 h-3 rounded-full ${col.dot} shrink-0"></span>
+                  <h4 class="font-bold text-slate-900 truncate">${escapeHtml(item.career.name)}</h4>
+                </div>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full ${col.bg} ${col.text} shrink-0">${pct}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
+                <div class="h-full ${col.dot} rounded-full transition-all duration-500" style="width:${pct}%"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-slate-50 rounded-xl p-2">
+                  <span class="text-slate-500 block">Recaudado</span>
+                  <span class="font-bold text-emerald-700 text-sm">${money(item.paid)}</span>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-2">
+                  <span class="text-slate-500 block">Pendiente</span>
+                  <span class="font-bold text-rose-600 text-sm">${money(item.pending)}</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500">
+                <span><strong class="text-slate-700">${item.peopleCount}</strong> persona(s)</span>
+                <span><strong class="text-slate-700">${item.shirtsCount}</strong> chemise(s)</span>
+                <span><strong class="text-emerald-700">${item.paidCount}</strong> solvente(s)</span>
+              </div>
+            </div>`;
+          }).join('');
+
+      const quotaLabels = [
+        { key: 'c1', name: '1ra Cuota', color: 'bg-indigo-500', soft: 'bg-indigo-50 text-indigo-700' },
+        { key: 'c2', name: '2da Cuota', color: 'bg-sky-500', soft: 'bg-sky-50 text-sky-700' },
+        { key: 'extra', name: 'Extra', color: 'bg-violet-500', soft: 'bg-violet-50 text-violet-700' }
+      ];
+
+      const quotaBreakdownHTML = quotaLabels.map(q => {
+        const d = s.byQuota[q.key];
+        const pct = d.expected > 0 ? Math.min(100, Math.round((d.paid / d.expected) * 100)) : 0;
+        return `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-sm">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded-lg ${q.soft}">${q.name}</span>
+              <span class="text-xs text-slate-500">${pct}%</span>
+            </div>
+            <div class="text-right">
+              <span class="font-bold text-slate-900">${money(d.paid)}</span>
+              <span class="text-xs text-slate-400"> / ${money(d.expected)}</span>
+            </div>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${q.color} rounded-full transition-all duration-500" style="width:${pct}%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-500">
+            <span>Recaudado</span>
+            <span>Falta: <strong class="text-rose-600">${money(d.pending)}</strong></span>
+          </div>
+        </div>`;
+      }).join('');
+
+      container.innerHTML = `
+        ${setupBanner}
+
+        <!-- HERO PROGRESS CARD -->
+        <div class="bg-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-lg relative overflow-hidden">
+          <div class="absolute -right-10 -top-10 w-44 h-44 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="relative z-10">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-indigo-300">Total Recaudado</p>
+                <p class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">${money(s.totalPaid)}</p>
+                <p class="text-xs text-slate-400 mt-1">de <strong class="text-slate-200">${money(s.totalExpected)}</strong> esperados en total</p>
+              </div>
+              <div class="flex items-center gap-4 sm:text-right">
+                <div>
+                  <p class="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Saldo Pendiente</p>
+                  <p class="text-xl sm:text-2xl font-bold text-rose-400">${money(s.totalPending)}</p>
+                </div>
+                <div class="h-10 w-px bg-slate-700/80"></div>
+                <div>
+                  <p class="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Avance</p>
+                  <p class="text-xl sm:text-2xl font-bold text-emerald-400">${s.progress}%</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden mt-5">
+              <div class="h-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 rounded-full transition-all duration-700" style="width:${s.progress}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI GRID -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Personas</span>
+              <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+              </span>
+            </div>
+            <p class="text-2xl font-extrabold text-slate-900 mt-2">${s.totalPeople}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">registradas</p>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Total Chemises</span>
+              <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.47a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.47a2 2 0 00-1.34-2.23z"/></svg>
+              </span>
+            </div>
+            <p class="text-2xl font-extrabold text-indigo-600 mt-2">${s.totalShirts}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">camisas encargadas</p>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Solventes</span>
+              <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </span>
+            </div>
+            <p class="text-2xl font-extrabold text-emerald-600 mt-2">${s.paidCount}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">pagos completos</p>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Parcial / Pend.</span>
+              <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </span>
+            </div>
+            <p class="text-2xl font-extrabold text-slate-900 mt-2">
+              <span class="text-amber-600">${s.partialCount}</span>
+              <span class="text-slate-300 text-lg font-normal"> / </span>
+              <span class="text-rose-600">${s.pendingCount}</span>
+            </p>
+            <p class="text-[11px] text-slate-500 mt-0.5">en proceso / sin pago</p>
+          </div>
+        </div>
+
+        <!-- BREAKDOWN BY QUOTA + QUICK ACTIONS -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+              <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+              Recaudación por Tipo de Cuota
+            </h3>
+            <div class="space-y-4">
+              ${quotaBreakdownHTML}
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 mb-1">Acciones Rápidas</h3>
+              <p class="text-xs text-slate-500">Gestiona personas o genera un reporte listo para enviar.</p>
+            </div>
+            <div class="space-y-2">
+              <button onclick="openPersonModal()" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">
+                <span>+ Agregar persona</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+              <button onclick="switchTab('people')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition-colors">
+                <span>Ver lista y registrar abonos</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+              <button onclick="switchTab('reports')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-sm font-semibold transition-colors">
+                <span>Descargar Reportes PDF</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BREAKDOWN BY CAREER -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Desglose por Carrera</h3>
+            <button onclick="switchTab('config')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Gestionar carreras</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            ${careerCardsHTML}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 2: PERSONAS Y PAGOS
+    // =========================================================================
+    function renderPeople() {
+      const container = document.getElementById('tab-people');
+
+      const filtered = state.people.filter(p => {
+        if (peopleFilterCareer !== 'all' && p.careerId !== peopleFilterCareer) return false;
+        if (peopleSearchQuery.trim()) {
+          const q = peopleSearchQuery.trim().toLowerCase();
+          if (!p.name.toLowerCase().includes(q) && !(p.notes || '').toLowerCase().includes(q)) return false;
+        }
+        if (peopleFilterStatus !== 'all') {
+          const ps = getPersonStats(p);
+          if (ps.overallStatus !== peopleFilterStatus) return false;
+        }
+        return true;
+      });
+
+      const careerOptions = state.careers.map(c =>
+        `<option value="${c.id}" ${peopleFilterCareer === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+      ).join('');
+
+      const listHTML = filtered.length === 0
+        ? `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <p class="text-sm font-bold text-slate-700">${state.people.length === 0 ? 'Aún no has agregado personas' : 'Sin resultados con estos filtros'}</p>
+            <p class="text-xs text-slate-500 mt-1">${state.people.length === 0 ? 'Agrega estudiantes para llevar el control de sus 3 cuotas y abonos.' : 'Prueba cambiando la búsqueda o los filtros.'}</p>
+            ${state.people.length === 0 ? `<button onclick="openPersonModal()" class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ Agregar primera persona</button>` : ''}
+          </div>`
+        : filtered.map(person => buildPersonCard(person)).join('');
+
+      container.innerHTML = `
+        <!-- FILTER BAR -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input id="people-search" type="text" value="${escapeHtml(peopleSearchQuery)}" placeholder="Buscar por nombre o nota..."
+                class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+            </div>
+            <div class="flex gap-2">
+              <select id="filter-career" class="flex-1 sm:w-44 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="all" ${peopleFilterCareer === 'all' ? 'selected' : ''}>Todas las carreras</option>
+                ${careerOptions}
+              </select>
+              <select id="filter-status" class="flex-1 sm:w-36 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="all" ${peopleFilterStatus === 'all' ? 'selected' : ''}>Todos</option>
+                <option value="paid" ${peopleFilterStatus === 'paid' ? 'selected' : ''}>Solventes</option>
+                <option value="partial" ${peopleFilterStatus === 'partial' ? 'selected' : ''}>Parciales</option>
+                <option value="pending" ${peopleFilterStatus === 'pending' ? 'selected' : ''}>Pendientes</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-500 px-0.5">
+            <span>Mostrando <strong class="text-slate-800">${filtered.length}</strong> de ${state.people.length} persona(s)</span>
+            <button onclick="openPersonModal()" class="text-indigo-600 font-semibold hover:underline">+ Agregar persona</button>
+          </div>
+        </div>
+
+        <!-- PEOPLE LIST -->
+        <div class="space-y-3">
+          ${listHTML}
+        </div>
+      `;
+
+      // Bind filter listeners
+      const searchEl = document.getElementById('people-search');
+      searchEl.addEventListener('input', (e) => {
+        peopleSearchQuery = e.target.value;
+        const pos = e.target.selectionStart;
+        renderPeople();
+        const newSearch = document.getElementById('people-search');
+        if (newSearch) {
+          newSearch.focus();
+          newSearch.setSelectionRange(pos, pos);
+        }
+      });
+      document.getElementById('filter-career').addEventListener('change', (e) => {
+        peopleFilterCareer = e.target.value;
+        renderPeople();
+      });
+      document.getElementById('filter-status').addEventListener('change', (e) => {
+        peopleFilterStatus = e.target.value;
+        renderPeople();
+      });
+    }
+
+    function buildPersonCard(person) {
+      const career = getCareerById(person.careerId);
+      const col = career ? getColorObj(career.color) : getColorObj('slate');
+      const ps = getPersonStats(person);
+      const isExpanded = expandedPersonId === person.id;
+      const qty = Math.max(1, Number(person.qty) || 1);
+
+      const quotaDefs = [
+        { key: 'c1', title: '1ra Cuota', stats: ps.c1 },
+        { key: 'c2', title: '2da Cuota', stats: ps.c2 },
+        { key: 'extra', title: 'Extra', stats: ps.extra }
+      ];
+
+      const quotaBlocksHTML = quotaDefs.map(q => {
+        const st = q.stats;
+        const paymentsList = st.payments.length === 0
+          ? `<p class="text-[11px] text-slate-400 italic py-1">Sin abonos registrados todavía.</p>`
+          : st.payments.map(pay => `
+            <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-slate-900">${money(pay.amount)}</span>
+                  <span class="text-slate-500">${formatDateShort(pay.date)}</span>
+                  <span class="font-mono text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200">Ref: ${escapeHtml(pay.ref || '------')}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openPaymentModal('${person.id}', '${q.key}', '${pay.id}')" title="Editar abono" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50 transition-colors">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <button onclick="deletePayment('${person.id}', '${q.key}', '${pay.id}')" title="Eliminar abono" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>`).join('');
+
+        return `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h5 class="text-sm font-bold text-slate-900">${q.title}</h5>
+                ${statusBadgeHTML(st.status)}
+                ${st.isCustom ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">Monto personalizado</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Abonado: <strong class="text-emerald-700">${money(st.paid)}</strong>
+                · Meta: <strong class="text-slate-800">${money(st.expected)}</strong>
+                ${st.pending > 0 ? `· Falta: <strong class="text-rose-600">${money(st.pending)}</strong>` : ''}
+              </p>
+            </div>
+            <button onclick="openPaymentModal('${person.id}', '${q.key}')" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors">
+              + Abono
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            ${paymentsList}
+          </div>
+
+          <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/80">
+            <button onclick="openCustomAmountModal('${person.id}', '${q.key}')" class="text-[11px] font-semibold text-indigo-600 hover:underline">
+              ${st.isCustom ? 'Editar monto personalizado' : 'Personalizar monto'}
+            </button>
+            ${st.pending > 0 ? `
+            <button onclick="quickMarkPaid('${person.id}', '${q.key}')" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              Saldar restante (${money(st.pending)})
+            </button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+
+      return `
+      <div class="bg-white border ${isExpanded ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-200'} rounded-2xl shadow-sm overflow-hidden transition-all">
+        <!-- HEADER (Always visible, clickable to expand) -->
+        <div onclick="togglePersonExpand('${person.id}')" class="p-4 cursor-pointer hover:bg-slate-50/80 transition-colors">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h4 class="text-base font-bold text-slate-900 truncate">${escapeHtml(person.name)}</h4>
+                ${statusBadgeHTML(ps.overallStatus)}
+              </div>
+              <div class="flex items-center gap-2 flex-wrap mt-1.5">
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${col.bg} ${col.text}">
+                  <span class="w-1.5 h-1.5 rounded-full ${col.dot}"></span>
+                  ${career ? escapeHtml(career.name) : 'Sin carrera'}
+                </span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                  ${qty} chemise${qty > 1 ? 's' : ''}
+                </span>
+                ${person.notes ? `<span class="text-[11px] text-slate-500 truncate max-w-[200px]">· ${escapeHtml(person.notes)}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="text-right shrink-0">
+              <p class="text-sm font-extrabold text-slate-900">${money(ps.totalPaid)} <span class="text-xs font-normal text-slate-400">/ ${money(ps.totalExpected)}</span></p>
+              <p class="text-[11px] font-semibold ${ps.totalPending > 0 ? 'text-rose-600' : 'text-emerald-600'}">
+                ${ps.totalPending > 0 ? 'Falta ' + money(ps.totalPending) : 'Solvente'}
+              </p>
+            </div>
+          </div>
+
+          <!-- MINI QUOTA PILLS + EXPAND CHEVRON -->
+          <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${ps.c1.status === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ps.c1.status === 'partial' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-500 border-slate-200'}">
+                1ra: ${ps.c1.payments.length > 1 ? ps.c1.payments.length + ' pagos' : (ps.c1.status === 'paid' ? 'OK' : money(ps.c1.paid))}
+              </span>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${ps.c2.status === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ps.c2.status === 'partial' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-500 border-slate-200'}">
+                2da: ${ps.c2.payments.length > 1 ? ps.c2.payments.length + ' pagos' : (ps.c2.status === 'paid' ? 'OK' : money(ps.c2.paid))}
+              </span>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${ps.extra.status === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ps.extra.status === 'partial' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-500 border-slate-200'}">
+                Extra: ${ps.extra.payments.length > 1 ? ps.extra.payments.length + ' pagos' : (ps.extra.status === 'paid' ? 'OK' : money(ps.extra.paid))}
+              </span>
+            </div>
+            <span class="text-slate-400 flex items-center gap-1 text-[11px] font-medium">
+              <span>${isExpanded ? 'Ocultar' : 'Pagos'}</span>
+              <svg class="w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </span>
+          </div>
+        </div>
+
+        <!-- EXPANDED BODY -->
+        ${isExpanded ? `
+        <div class="px-4 pb-4 pt-2 border-t border-slate-100 bg-white space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            ${quotaBlocksHTML}
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button onclick="openPersonModal('${person.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+              Editar datos
+            </button>
+            <button onclick="deletePerson('${person.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 transition-colors">
+              Eliminar persona
+            </button>
+          </div>
+        </div>` : ''}
+      </div>`;
+    }
+
+    function togglePersonExpand(id) {
+      expandedPersonId = expandedPersonId === id ? null : id;
+      renderPeople();
+    }
+
+    // =========================================================================
+    // TAB 3: CARRERAS Y CONFIGURACIÓN
+    // =========================================================================
+    function renderConfig() {
+      const container = document.getElementById('tab-config');
+
+      const careersListHTML = state.careers.length === 0
+        ? `<div class="text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-sm text-slate-500">
+            No hay carreras creadas. Agrega la primera carrera para organizar los uniformes.
+          </div>`
+        : state.careers.map(c => {
+            const col = getColorObj(c.color);
+            const count = state.people.filter(p => p.careerId === c.id).length;
+            return `
+            <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-4 h-4 rounded-full ${col.dot} shrink-0"></span>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(c.name)}</p>
+                  <p class="text-[11px] text-slate-500">
+                    ${count} persona(s)
+                    ${c.useCustomDefaults ? `· Tarifas propias: ${money(c.cuota1)} / ${money(c.cuota2)} / ${money(c.extra)}` : '· Usa montos generales'}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openCareerModal('${c.id}')" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="Editar carrera">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <button onclick="deleteCareer('${c.id}')" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Eliminar carrera">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>`;
+          }).join('');
+
+      container.innerHTML = `
+        <!-- GLOBAL DEFAULT AMOUNTS -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <h3 class="text-base font-bold text-slate-900">Montos Predefinidos Generales (USD $)</h3>
+          <p class="text-xs text-slate-500 mt-0.5 mb-4">Estos montos se aplican por camisa a todas las personas (salvo que la carrera tenga tarifas propias o la persona tenga un monto personalizado).</p>
+
+          <form id="global-settings-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">1ra Cuota ($)</label>
+              <input type="number" step="0.01" min="0" id="cfg-c1" value="${state.settings.cuota1}" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">2da Cuota ($)</label>
+              <input type="number" step="0.01" min="0" id="cfg-c2" value="${state.settings.cuota2}" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Extra General ($)</label>
+              <input type="number" step="0.01" min="0" id="cfg-extra" value="${state.settings.extra}" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="sm:col-span-3 flex items-center justify-between pt-2">
+              <p class="text-xs text-slate-500">Total por camisa: <strong id="cfg-total-preview" class="text-slate-900">${money(state.settings.cuota1 + state.settings.cuota2 + state.settings.extra)}</strong></p>
+              <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors">Guardar montos</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- CAREERS MANAGEMENT -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Carreras</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Agrega cualquier carrera que necesites gestionar.</p>
+            </div>
+            <button onclick="openCareerModal()" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors">
+              + Nueva carrera
+            </button>
+          </div>
+          <div class="space-y-2">
+            ${careersListHTML}
+          </div>
+        </div>
+
+        <!-- BACKUP / RESTORE -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Respaldo de Datos (localStorage)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Todo se guarda automáticamente en tu teléfono. Exporta un archivo .json para tener una copia de seguridad o pasar los datos a otro dispositivo.</p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button onclick="exportJSON()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Exportar respaldo (.json)
+            </button>
+            <button onclick="document.getElementById('import-json-input').click()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              Importar respaldo (.json)
+            </button>
+            <button onclick="confirmResetAll()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold transition-colors ml-auto">
+              Borrar todos los datos
+            </button>
+          </div>
+        </div>
+      `;
+
+      const form = document.getElementById('global-settings-form');
+      const updatePreview = () => {
+        const c1 = Number(document.getElementById('cfg-c1').value) || 0;
+        const c2 = Number(document.getElementById('cfg-c2').value) || 0;
+        const ex = Number(document.getElementById('cfg-extra').value) || 0;
+        document.getElementById('cfg-total-preview').textContent = money(c1 + c2 + ex);
+      };
+      ['cfg-c1', 'cfg-c2', 'cfg-extra'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updatePreview);
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.settings.cuota1 = Math.max(0, Number(document.getElementById('cfg-c1').value) || 0);
+        state.settings.cuota2 = Math.max(0, Number(document.getElementById('cfg-c2').value) || 0);
+        state.settings.extra = Math.max(0, Number(document.getElementById('cfg-extra').value) || 0);
+        saveState();
+        showToast('Montos predefinidos actualizados');
+        renderConfig();
+      });
+    }
+
+    // =========================================================================
+    // TAB 4: REPORTES PDF
+    // =========================================================================
+    function renderReports() {
+      const container = document.getElementById('tab-reports');
+      const careerOptions = state.careers.map(c =>
+        `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+      ).join('');
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- PDF 1: ESTADÍSTICAS -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              </div>
+              <h3 class="text-base font-bold text-slate-900">PDF 1: Reporte de Estadísticas</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">
+                Resumen ejecutivo con el total recaudado vs. esperado, saldo pendiente, total de personas, total de chemises encargadas, desglose por carrera y desglose por tipo de cuota.
+              </p>
+            </div>
+            <div class="space-y-2">
+              <button onclick="generateStatsPDF()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-3 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Descargar PDF de Estadísticas
+              </button>
+            </div>
+          </div>
+
+          <!-- PDF 2: LISTA DETALLADA -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+              </div>
+              <h3 class="text-base font-bold text-slate-900">PDF 2: Lista Detallada de Pagos</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">
+                Ideal para enviar a la confeccionista. Muestra carrera, persona, cantidad de camisas y cada pago (indicando si fue completo o en partes) con fecha, últimos 6 dígitos de referencia y monto en USD.
+              </p>
+              <div class="pt-1">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Filtrar por carrera</label>
+                <select id="pdf-career-filter" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="all">Todas las carreras</option>
+                  ${careerOptions}
+                </select>
+              </div>
+            </div>
+            <button onclick="generateDetailPDF()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-3 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              Descargar PDF Detallado
+            </button>
+          </div>
+        </div>
+
+        <!-- PRINT FALLBACK -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+          <div>
+            <p class="text-sm font-semibold text-slate-800">¿Prefieres imprimir o guardar desde el navegador?</p>
+            <p class="text-xs text-slate-500">Puedes usar la vista de impresión nativa como respaldo en cualquier dispositivo.</p>
+          </div>
+          <button onclick="window.print()" class="shrink-0 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors">
+            Vista de impresión
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODALS: CAREER, PERSON, PAYMENT, CUSTOM AMOUNT
+    // =========================================================================
+    function openCareerModal(careerId = null) {
+      const existing = careerId ? getCareerById(careerId) : null;
+      const colorVal = existing ? existing.color : 'indigo';
+      const useCustom = existing ? !!existing.useCustomDefaults : false;
+
+      const colorPickerHTML = CAREER_COLORS.map(c => `
+        <label class="cursor-pointer">
+          <input type="radio" name="career-color" value="${c.id}" ${colorVal === c.id ? 'checked' : ''} class="peer sr-only" />
+          <span class="w-8 h-8 rounded-full ${c.dot} flex items-center justify-center ring-2 ring-transparent peer-checked:ring-slate-900 peer-checked:ring-offset-2 transition-all" title="${c.label}"></span>
+        </label>
+      `).join('');
+
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900">${existing ? 'Editar Carrera' : 'Nueva Carrera'}</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <form id="career-form" class="p-5 space-y-4 overflow-y-auto">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre de la carrera *</label>
+            <input id="career-name-input" type="text" required value="${existing ? escapeHtml(existing.name) : ''}" placeholder="Ej. Enfermería, Ingeniería..."
+              class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-2">Color identificador</label>
+            <div class="flex flex-wrap gap-2.5">${colorPickerHTML}</div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="career-custom-toggle" type="checkbox" ${useCustom ? 'checked' : ''} class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" />
+              <span class="text-sm font-medium text-slate-700">Usar montos predefinidos propios para esta carrera</span>
+            </label>
+            <div id="career-custom-fields" class="grid grid-cols-3 gap-2.5 mt-3 ${useCustom ? '' : 'hidden'}">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">1ra Cuota</label>
+                <input id="career-c1" type="number" step="0.01" min="0" value="${existing?.cuota1 ?? state.settings.cuota1}" class="w-full px-2.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">2da Cuota</label>
+                <input id="career-c2" type="number" step="0.01" min="0" value="${existing?.cuota2 ?? state.settings.cuota2}" class="w-full px-2.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Extra</label>
+                <input id="career-extra" type="number" step="0.01" min="0" value="${existing?.extra ?? state.settings.extra}" class="w-full px-2.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">${existing ? 'Guardar cambios' : 'Crear carrera'}</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('career-custom-toggle').addEventListener('change', (e) => {
+        document.getElementById('career-custom-fields').classList.toggle('hidden', !e.target.checked);
+      });
+
+      document.getElementById('career-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('career-name-input').value.trim();
+        if (!name) return;
+        const color = document.querySelector('input[name="career-color"]:checked')?.value || 'indigo';
+        const useCustomDefaults = document.getElementById('career-custom-toggle').checked;
+        const cuota1 = Number(document.getElementById('career-c1').value) || 0;
+        const cuota2 = Number(document.getElementById('career-c2').value) || 0;
+        const extra = Number(document.getElementById('career-extra').value) || 0;
+
+        if (existing) {
+          existing.name = name;
+          existing.color = color;
+          existing.useCustomDefaults = useCustomDefaults;
+          existing.cuota1 = cuota1;
+          existing.cuota2 = cuota2;
+          existing.extra = extra;
+          showToast('Carrera actualizada');
+        } else {
+          state.careers.push({ id: uid(), name, color, useCustomDefaults, cuota1, cuota2, extra });
+          showToast('Carrera creada');
+        }
+        saveState();
+        closeModal();
+        renderActiveTab();
+      });
+    }
+
+    function deleteCareer(careerId) {
+      const c = getCareerById(careerId);
+      if (!c) return;
+      openConfirmModal(
+        'Eliminar carrera',
+        `¿Seguro que deseas eliminar "${c.name}"? Las personas asignadas a ella quedarán "Sin carrera asignada" pero no se borrarán sus pagos.`,
+        () => {
+          state.careers = state.careers.filter(x => x.id !== careerId);
+          state.people.forEach(p => { if (p.careerId === careerId) p.careerId = ''; });
+          saveState();
+          showToast('Carrera eliminada');
+          renderActiveTab();
+        }
+      );
+    }
+
+    function openPersonModal(personId = null) {
+      const existing = personId ? state.people.find(p => p.id === personId) : null;
+      const careerOptions = state.careers.map(c =>
+        `<option value="${c.id}" ${existing?.careerId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+      ).join('');
+
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900">${existing ? 'Editar Persona' : 'Agregar Persona'}</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <form id="person-form" class="p-5 space-y-4 overflow-y-auto">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
+            <input id="person-name" type="text" required value="${existing ? escapeHtml(existing.name) : ''}" placeholder="Ej. María Pérez"
+              class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Carrera</label>
+              <select id="person-career" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">Sin carrera</option>
+                ${careerOptions}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Chemises</label>
+              <input id="person-qty" type="number" min="1" max="50" required value="${existing ? existing.qty : 1}"
+                class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Notas opcionales (talla, detalle, etc.)</label>
+            <input id="person-notes" type="text" value="${existing ? escapeHtml(existing.notes || '') : ''}" placeholder="Ej. Talla M, pidió bordado..."
+              class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">${existing ? 'Guardar cambios' : 'Agregar persona'}</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('person-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('person-name').value.trim();
+        if (!name) return;
+        const careerId = document.getElementById('person-career').value;
+        const qty = Math.max(1, parseInt(document.getElementById('person-qty').value, 10) || 1);
+        const notes = document.getElementById('person-notes').value.trim();
+
+        if (existing) {
+          existing.name = name;
+          existing.careerId = careerId;
+          existing.qty = qty;
+          existing.notes = notes;
+          showToast('Datos actualizados');
+        } else {
+          const newId = uid();
+          state.people.push({
+            id: newId,
+            name,
+            careerId,
+            qty,
+            notes,
+            installments: {
+              c1: { customAmount: null, payments: [] },
+              c2: { customAmount: null, payments: [] },
+              extra: { customAmount: null, payments: [] }
+            }
+          });
+          expandedPersonId = newId;
+          showToast('Persona agregada');
+        }
+        saveState();
+        closeModal();
+        renderActiveTab();
+      });
+    }
+
+    function deletePerson(personId) {
+      const p = state.people.find(x => x.id === personId);
+      if (!p) return;
+      openConfirmModal(
+        'Eliminar persona',
+        `¿Seguro que deseas eliminar a "${p.name}" y todos sus abonos registrados?`,
+        () => {
+          state.people = state.people.filter(x => x.id !== personId);
+          if (expandedPersonId === personId) expandedPersonId = null;
+          saveState();
+          showToast('Persona eliminada');
+          renderActiveTab();
+        }
+      );
+    }
+
+    function openPaymentModal(personId, quotaKey, paymentId = null) {
+      const person = state.people.find(p => p.id === personId);
+      if (!person) return;
+      const quotaName = quotaKey === 'c1' ? '1ra Cuota' : quotaKey === 'c2' ? '2da Cuota' : 'Extra';
+      const inst = person.installments[quotaKey];
+      const existingPay = paymentId ? inst.payments.find(x => x.id === paymentId) : null;
+      const st = getInstallmentStats(person, quotaKey);
+
+      const defaultAmount = existingPay ? existingPay.amount : (st.pending > 0 ? st.pending : '');
+
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">${existingPay ? 'Editar Abono' : 'Registrar Abono'} · ${quotaName}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(person.name)} · Pendiente: ${money(st.pending)}</p>
+          </div>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <form id="payment-form" class="p-5 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Monto del abono (USD $) *</label>
+            <input id="pay-amount" type="number" step="0.01" min="0.01" required value="${defaultAmount}" placeholder="0.00"
+              class="w-full px-3 py-2.5 text-base font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha del pago *</label>
+              <input id="pay-date" type="date" required value="${existingPay ? existingPay.date : todayISO()}"
+                class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Últimos 6 dígitos ref.</label>
+              <input id="pay-ref" type="text" maxlength="6" inputmode="numeric" value="${existingPay ? escapeHtml(existingPay.ref || '') : ''}" placeholder="123456"
+                class="w-full px-3 py-2.5 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">${existingPay ? 'Guardar abono' : 'Registrar abono'}</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('payment-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amount = Math.max(0, Number(document.getElementById('pay-amount').value) || 0);
+        const date = document.getElementById('pay-date').value || todayISO();
+        const ref = document.getElementById('pay-ref').value.trim().slice(-6);
+
+        if (amount <= 0) {
+          showToast('Ingresa un monto mayor a 0', 'error');
+          return;
+        }
+
+        if (existingPay) {
+          existingPay.amount = amount;
+          existingPay.date = date;
+          existingPay.ref = ref;
+          showToast('Abono actualizado');
+        } else {
+          inst.payments.push({ id: uid(), amount, date, ref });
+          showToast('Abono registrado');
+        }
+        saveState();
+        closeModal();
+        renderActiveTab();
+      });
+    }
+
+    function deletePayment(personId, quotaKey, paymentId) {
+      const person = state.people.find(p => p.id === personId);
+      if (!person) return;
+      openConfirmModal(
+        'Eliminar abono',
+        '¿Deseas eliminar este abono individual?',
+        () => {
+          person.installments[quotaKey].payments = person.installments[quotaKey].payments.filter(x => x.id !== paymentId);
+          saveState();
+          showToast('Abono eliminado');
+          renderActiveTab();
+        }
+      );
+    }
+
+    function quickMarkPaid(personId, quotaKey) {
+      const person = state.people.find(p => p.id === personId);
+      if (!person) return;
+      const st = getInstallmentStats(person, quotaKey);
+      if (st.pending <= 0) return;
+      openPaymentModal(personId, quotaKey);
+    }
+
+    function openCustomAmountModal(personId, quotaKey) {
+      const person = state.people.find(p => p.id === personId);
+      if (!person) return;
+      const quotaName = quotaKey === 'c1' ? '1ra Cuota' : quotaKey === 'c2' ? '2da Cuota' : 'Extra';
+      const inst = person.installments[quotaKey];
+      const defaultTotal = getDefaultQuotaAmount(person.careerId, quotaKey) * Math.max(1, Number(person.qty) || 1);
+      const isCustom = inst.customAmount !== null && inst.customAmount !== undefined && inst.customAmount !== '';
+
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Monto personalizado · ${quotaName}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(person.name)}</p>
+          </div>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <form id="custom-amount-form" class="p-5 space-y-4">
+          <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            Monto predefinido actual para esta persona (${person.qty} chemise/s): <strong>${money(defaultTotal)}</strong>.
+            Puedes fijar un monto total diferente solo para esta persona.
+          </p>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Monto personalizado total (USD $)</label>
+            <input id="custom-val" type="number" step="0.01" min="0" value="${isCustom ? inst.customAmount : defaultTotal}"
+              class="w-full px-3 py-2.5 text-base font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2">
+            ${isCustom ? `<button type="button" id="reset-custom-btn" class="text-xs font-semibold text-rose-600 hover:underline">Volver al predefinido</button>` : `<span></span>`}
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Aplicar</button>
+            </div>
+          </div>
+        </form>
+      `);
+
+      const resetBtn = document.getElementById('reset-custom-btn');
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          inst.customAmount = null;
+          saveState();
+          closeModal();
+          showToast('Restaurado al monto predefinido');
+          renderActiveTab();
+        };
+      }
+
+      document.getElementById('custom-amount-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = Math.max(0, Number(document.getElementById('custom-val').value) || 0);
+        inst.customAmount = val;
+        saveState();
+        closeModal();
+        showToast('Monto personalizado guardado');
+        renderActiveTab();
+      });
+    }
+
+    // =========================================================================
+    // JSON BACKUP / IMPORT / RESET
+    // =========================================================================
+    function exportJSON() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo_uniformes_${todayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado');
+    }
+
+    function handleImportJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.people)) {
+            throw new Error('Formato inválido');
+          }
+          state = {
+            settings: {
+              cuota1: Number(parsed.settings?.cuota1) || 0,
+              cuota2: Number(parsed.settings?.cuota2) || 0,
+              extra: Number(parsed.settings?.extra) || 0
+            },
+            careers: Array.isArray(parsed.careers) ? parsed.careers : [],
+            people: Array.isArray(parsed.people) ? parsed.people : []
+          };
+          saveState();
+          showToast('Respaldo importado correctamente');
+          renderActiveTab();
+        } catch (err) {
+          showToast('Archivo JSON inválido', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmResetAll() {
+      openConfirmModal(
+        'Borrar todos los datos',
+        '¿Estás seguro? Se eliminarán todas las carreras, personas, abonos y configuraciones guardadas en este dispositivo.',
+        () => {
+          state = structuredClone(DEFAULT_STATE);
+          expandedPersonId = null;
+          saveState();
+          showToast('Todos los datos fueron borrados');
+          renderActiveTab();
+        },
+        'Sí, borrar todo',
+        true
+      );
+    }
+
+    // =========================================================================
+    // PDF GENERATION (jsPDF + AutoTable)
+    // =========================================================================
+    function generateStatsPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Error cargando librería PDF. Usa "Vista de impresión".', 'error');
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const s = getGlobalStats();
+
+      // Header
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 28, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(16);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Reporte de Estadísticas - Uniformes', 14, 13);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(203, 213, 225);
+      doc.text(`Generado el ${formatDateShort(todayISO())}`, 14, 20);
+
+      // Summary Table
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Resumen General', 14, 38);
+
+      doc.autoTable({
+        startY: 42,
+        head: [['Indicador', 'Valor']],
+        body: [
+          ['Total Esperado (USD)', money(s.totalExpected)],
+          ['Total Recaudado (USD)', money(s.totalPaid)],
+          ['Saldo Pendiente (USD)', money(s.totalPending)],
+          ['Porcentaje de Avance', `${s.progress}%`],
+          ['Total de Personas', String(s.totalPeople)],
+          ['Total de Chemises / Camisas', String(s.totalShirts)],
+          ['Personas Solventes / Parciales / Pendientes', `${s.paidCount} / ${s.partialCount} / ${s.pendingCount}`]
+        ],
+        theme: 'grid',
+        headStyles: { fillColor: [79, 70, 229], textColor: 255, fontSize: 9 },
+        bodyStyles: { fontSize: 9, textColor: [30, 41, 59] },
+        columnStyles: { 1: { fontStyle: 'bold', halign: 'right' } }
+      });
+
+      // By Quota Table
+      const yAfterSummary = doc.lastAutoTable.finalY + 10;
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Desglose por Tipo de Cuota', 14, yAfterSummary);
+
+      doc.autoTable({
+        startY: yAfterSummary + 4,
+        head: [['Cuota', 'Recaudado', 'Esperado', 'Pendiente']],
+        body: [
+          ['1ra Cuota', money(s.byQuota.c1.paid), money(s.byQuota.c1.expected), money(s.byQuota.c1.pending)],
+          ['2da Cuota', money(s.byQuota.c2.paid), money(s.byQuota.c2.expected), money(s.byQuota.c2.pending)],
+          ['Extra', money(s.byQuota.extra.paid), money(s.byQuota.extra.expected), money(s.byQuota.extra.pending)]
+        ],
+        theme: 'striped',
+        headStyles: { fillColor: [15, 23, 42], textColor: 255, fontSize: 9 },
+        bodyStyles: { fontSize: 9 }
+      });
+
+      // By Career Table
+      const yAfterQuota = doc.lastAutoTable.finalY + 10;
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Desglose por Carrera', 14, yAfterQuota);
+
+      const careerRows = s.byCareer.map(item => [
+        item.career.name,
+        String(item.peopleCount),
+        String(item.shirtsCount),
+        money(item.paid),
+        money(item.pending)
+      ]);
+
+      doc.autoTable({
+        startY: yAfterQuota + 4,
+        head: [['Carrera', 'Personas', 'Chemises', 'Recaudado', 'Pendiente']],
+        body: careerRows.length ? careerRows : [['Sin datos', '0', '0', '$0.00', '$0.00']],
+        theme: 'grid',
+        headStyles: { fillColor: [16, 185, 129], textColor: 255, fontSize: 9 },
+        bodyStyles: { fontSize: 9 }
+      });
+
+      doc.save(`estadisticas_uniformes_${todayISO()}.pdf`);
+      showToast('PDF de Estadísticas descargado');
+    }
+
+    function formatQuotaPaymentsForPDF(st) {
+      if (st.payments.length === 0) {
+        return st.expected > 0 ? `Pendiente\n(${money(st.expected)})` : 'No aplica';
+      }
+      const header = st.payments.length > 1
+        ? `En partes (${st.payments.length} pagos):`
+        : (st.status === 'paid' ? 'Pago completo:' : 'Abono parcial:');
+      const lines = st.payments.map(p =>
+        `• ${formatDateShort(p.date)} | Ref: ${p.ref || '------'} | ${money(p.amount)}`
+      );
+      if (st.pending > 0) {
+        lines.push(`Falta: ${money(st.pending)}`);
+      }
+      return [header, ...lines].join('\n');
+    }
+
+    function generateDetailPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Error cargando librería PDF. Usa "Vista de impresión".', 'error');
+        return;
+      }
+      const filterCareerId = document.getElementById('pdf-career-filter')?.value || 'all';
+      const filtered = state.people
+        .filter(p => filterCareerId === 'all' || p.careerId === filterCareerId)
+        .sort((a, b) => {
+          const ca = getCareerById(a.careerId)?.name || 'ZZZ';
+          const cb = getCareerById(b.careerId)?.name || 'ZZZ';
+          if (ca !== cb) return ca.localeCompare(cb);
+          return a.name.localeCompare(b.name);
+        });
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+      // Header
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 297, 24, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(15);
+      doc.setFont('helvetica', 'bold');
+      const filterLabel = filterCareerId === 'all'
+        ? 'Todas las carreras'
+        : (getCareerById(filterCareerId)?.name || 'Carrera');
+      doc.text(`Lista Detallada de Pagos - Uniformes (${filterLabel})`, 14, 12);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(203, 213, 225);
+      const totalShirts = filtered.reduce((sum, p) => sum + Math.max(1, Number(p.qty) || 1), 0);
+      doc.text(`Generado el ${formatDateShort(todayISO())}  |  Personas: ${filtered.length}  |  Chemises totales: ${totalShirts}`, 14, 18.5);
+
+      const rows = filtered.map(person => {
+        const career = getCareerById(person.careerId)?.name || 'Sin carrera';
+        const ps = getPersonStats(person);
+        return [
+          career,
+          `${person.name}${person.notes ? '\n(' + person.notes + ')' : ''}`,
+          String(person.qty || 1),
+          formatQuotaPaymentsForPDF(ps.c1),
+          formatQuotaPaymentsForPDF(ps.c2),
+          formatQuotaPaymentsForPDF(ps.extra),
+          `Pagado:\n${money(ps.totalPaid)}\n\nPendiente:\n${money(ps.totalPending)}`
+        ];
+      });
+
+      doc.autoTable({
+        startY: 30,
+        head: [['Carrera', 'Persona', 'Cant.', '1ra Cuota', '2da Cuota', 'Extra', 'Total']],
+        body: rows.length ? rows : [['-', 'No hay personas registradas', '-', '-', '-', '-', '-']],
+        theme: 'grid',
+        styles: { fontSize: 7.5, cellPadding: 2.5, valign: 'top', textColor: [30, 41, 59] },
+        headStyles: { fillColor: [16, 185, 129], textColor: 255, fontSize: 8.5, fontStyle: 'bold' },
+        columnStyles: {
+          0: { cellWidth: 32 },
+          1: { cellWidth: 42 },
+          2: { cellWidth: 12, halign: 'center' },
+          3: { cellWidth: 52 },
+          4: { cellWidth: 52 },
+          5: { cellWidth: 48 },
+          6: { cellWidth: 30, halign: 'right' }
+        }
+      });
+
+      const safeName = filterLabel.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+      doc.save(`lista_pagos_${safeName}_${todayISO()}.pdf`);
+      showToast('PDF Detallado descargado');
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    switchTab('dashboard');
+  </script>
+</body>
+</html>
